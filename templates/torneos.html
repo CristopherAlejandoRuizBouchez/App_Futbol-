@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+    /* Estilos específicos de esta pantalla que conservamos */
+    h1, h3 { color: #2c3e50; }
+    .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 30px; border-top: 4px solid #3498db; }
+    input, select, button { width: 100%; padding: 10px; margin: 8px 0 15px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+    button { background-color: #3498db; color: white; border: none; font-size: 16px; cursor: pointer; font-weight: bold; }
+    button:hover { background-color: #2980b9; }
+    .lista-items { list-style-type: none; padding: 0; }
+    .lista-items li { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #fdfefe; margin-bottom: 10px; border-radius: 4px; border-left: 4px solid #f39c12; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .btn-accion { padding: 6px 12px; text-decoration: none; border-radius: 3px; font-size: 13px; font-weight: bold; margin-left: 5px; color: white; }
+</style>
+
+<h1>Gestión de Ligas y Torneos</h1>
+
+<div class="card">
+    <h3 style="margin-top: 0; color: #27ae60;">📍 Gestión de Campos y Canchas</h3>
+    
+    <form action="/agregar_campo" method="POST" style="display: flex; gap: 10px; margin-bottom: 20px;">
+        <input type="text" name="nombre_campo" placeholder="Nombre de la nueva cancha (Ej. El Palenque)" required style="flex: 1; margin: 0;">
+        <button type="submit" style="width: auto; margin: 0; padding: 10px 20px; background-color: #27ae60;">➕ Agregar Campo</button>
+    </form>
+
+    <ul class="lista-items">
+        {% for c in campos %}
+            <li style="border-left-color: #27ae60;">
+                <span>📍 <strong>{{ c['nombre'] }}</strong></span>
+                <a href="/eliminar_campo/{{ c['id'] }}" onclick="return confirm('¿Seguro que deseas eliminar esta cancha? ¡Podría afectar a los torneos que la usan!')" class="btn-accion" style="background: #e74c3c;">🗑️ Eliminar</a>
+            </li>
+        {% else %}
+            <p style="color: #7f8c8d;">No hay campos registrados aún.</p>
+        {% endfor %}
+    </ul>
+</div>
+
+<div class="card">
+    <h3 style="margin-top: 0;">🏆 Ligas y Torneos Activos</h3>
+    
+    <ul class="lista-items">
+        {% for t in torneos %}
+            <li>
+                <span><strong>{{ t['nombre'] }}</strong> ({{ t['categoria'] }}) - Juega en: <em>{{ t['nombre_campo'] }}</em></span>
+                
+                <div>
+                    <a href="/editar_torneo/{{ t['id'] }}" class="btn-accion" style="background: #f39c12;">✏️ Editar</a>
+                    
+                    <a href="/eliminar_torneo/{{ t['id'] }}" onclick="return confirm('¿Seguro que deseas eliminar este torneo?')" class="btn-accion" style="background: #e74c3c;">🗑️ Eliminar</a>
+                </div>
+            </li>
+        {% else %}
+            <p style="color: #7f8c8d;">No hay torneos registrados.</p>
+        {% endfor %}
+    </ul>
+</div>
+
+<div class="card">
+    <h3>➕ Registrar Nuevo Torneo</h3>
+    <form action="/agregar_torneo" method="POST">
+        
+        <label>Nombre del Torneo / Liga:</label>
+        <input type="text" name="nombre_torneo" placeholder="Ej. Torneo Palenque Infantil cat. 2014 - 2015" required>
+
+        <div style="display: flex; gap: 15px;">
+            <div style="flex: 1;">
+                <label>Categoría:</label>
+                <select name="categoria">
+                    <option value="Infantil">Infantil</option>
+                    <option value="Juvenil">Juvenil</option>
+                    <option value="Libre">Libre</option>
+                    <option value="Femenil">Femenil</option>
+                    <option value="Master">Master</option>
+                </select>
+            </div>
+            <div style="flex: 1;">
+                <label>Campo Base:</label>
+                <select name="campo_id" required>
+                    {% for c in campos %}
+                        <option value="{{ c['id'] }}">{{ c['nombre'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <h4 style="margin-top: 20px; color: #34495e;">⏱️ Horarios Disponibles por Día</h4>
+        <p style="font-size: 13px; color: #7f8c8d; margin-top: 0;">Selecciona los días y define su horario específico.</p>
+        
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 14px;">
+            <tr style="background-color: #ecf0f1;">
+                <th style="padding: 8px; border: 1px solid #bdc3c7; text-align: left;">Día</th>
+                <th style="padding: 8px; border: 1px solid #bdc3c7;">Abre a las:</th>
+                <th style="padding: 8px; border: 1px solid #bdc3c7;">Cierra a las:</th>
+            </tr>
+            {% for dia in ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] %}
+            <tr>
+                <td style="padding: 8px; border: 1px solid #bdc3c7;">
+                    <label><input type="checkbox" name="dias_activos" value="{{ dia }}"> {{ dia }}</label>
+                </td>
+                <td style="padding: 8px; border: 1px solid #bdc3c7;">
+                    <input type="time" name="hora_inicio_{{ dia }}" style="margin: 0; width: 100%;">
+                </td>
+                <td style="padding: 8px; border: 1px solid #bdc3c7;">
+                    <input type="time" name="hora_fin_{{ dia }}" style="margin: 0; width: 100%;">
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+
+        <div style="display: flex; gap: 15px;">
+            <div style="flex: 1;">
+                <label>Duración por Partido (Minutos):</label>
+                <input type="number" name="duracion_partido" value="60" required>
+            </div>
+            <div style="flex: 1;">
+                <label>Duración Estimada (Meses):</label>
+                <input type="number" step="0.5" name="duracion_meses" value="3" required>
+            </div>
+        </div>
+
+        <button type="submit" style="margin-top: 15px;">💾 Guardar Torneo</button>
+    </form>
+</div>
+
+{% endblock %}

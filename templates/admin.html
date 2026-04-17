@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>SaaS Control Panel - Super Admin</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #1a1a2e; color: white; margin: 0; padding: 40px; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #16213e; padding-bottom: 20px; margin-bottom: 30px; }
+        h1 { color: #e94560; margin: 0; }
+        
+        .tabla-admin { width: 100%; border-collapse: collapse; background-color: #0f3460; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        .tabla-admin th, .tabla-admin td { padding: 15px; text-align: left; border-bottom: 1px solid #16213e; }
+        .tabla-admin th { background-color: #e94560; color: white; text-transform: uppercase; font-size: 14px; }
+        
+        .badge { padding: 8px 15px; border-radius: 20px; font-weight: bold; font-size: 12px; display: inline-block; width: 80px; text-align: center; }
+        .badge.activo { background-color: #27ae60; color: white; }
+        .badge.suspendido { background-color: #c0392b; color: white; }
+        
+        .btn-toggle { padding: 8px 15px; border-radius: 4px; border: none; cursor: pointer; font-weight: bold; text-decoration: none; font-size: 13px; transition: 0.3s; }
+        .btn-suspend { background-color: #e74c3c; color: white; }
+        .btn-suspend:hover { background-color: #c0392b; }
+        .btn-activate { background-color: #2ecc71; color: white; }
+        .btn-activate:hover { background-color: #27ae60; }
+        
+        .btn-salir { background-color: transparent; border: 1px solid white; color: white; padding: 10px 20px; border-radius: 4px; text-decoration: none; }
+        .btn-salir:hover { background-color: white; color: #1a1a2e; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>
+            <h1>👑 Modo Dios: Gestor de Clientes</h1>
+            <p style="color: #a2a2bd; margin-top: 5px;">Panel exclusivo para la administración de suscripciones SaaS.</p>
+        </div>
+        <a href="/torneos" class="btn-salir">Volver a mis Torneos</a>
+    </div>
+
+    <table class="tabla-admin">
+        <thead>
+            <tr>
+                <th>ID Cliente</th>
+                <th>Nombre de la Liga</th>
+                <th>Correo Electrónico</th>
+                <th>Estado de Mensualidad</th>
+                <th>Acción Rápida</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in clientes %}
+            <tr>
+                <td style="color: #a2a2bd; font-weight: bold;">#{{ c['id'] }}</td>
+                <td style="font-size: 18px; font-weight: bold;">{{ c['nombre_liga'] }}</td>
+                <td style="color: #4da8da;">{{ c['email'] }}</td>
+                
+                <td>
+                    {% if c['estado_pago'] == 'Activo' %}
+                        <span class="badge activo">✅ Activo</span>
+                    {% else %}
+                        <span class="badge suspendido">❌ Moroso</span>
+                    {% endif %}
+                </td>
+                
+                <td>
+                    {% if c['estado_pago'] == 'Activo' %}
+                        <a href="/toggle_pago/{{ c['id'] }}" class="btn-toggle btn-suspend" onclick="return confirm('¿Suspender el servicio a esta liga por falta de pago?')">⏸️ Cortar Servicio</a>
+                    {% else %}
+                        <a href="/toggle_pago/{{ c['id'] }}" class="btn-toggle btn-activate">▶️ Reactivar Pago</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" style="text-align: center; padding: 30px; color: #a2a2bd;">No tienes clientes registrados aún.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</body>
+</html>

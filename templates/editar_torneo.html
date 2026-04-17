@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+    /* Estilos específicos para la pantalla de Editar Torneo */
+    h1, h3 { color: #2c3e50; }
+    .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 800px; margin: 0 auto; border-top: 4px solid #f39c12; }
+    input, select, button { width: 100%; padding: 10px; margin: 8px 0 15px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+    button { background-color: #f39c12; color: white; border: none; font-size: 16px; cursor: pointer; font-weight: bold; }
+    button:hover { background-color: #e67e22; }
+    .btn-cancelar { display: block; text-align: center; margin-top: 15px; color: #7f8c8d; text-decoration: none; font-weight: bold; }
+</style>
+
+<div class="card">
+    <h2>✏️ Editar Torneo</h2>
+    
+    <form action="/actualizar_torneo/{{ torneo['id'] }}" method="POST">
+        
+        <label>Nombre del Torneo / Liga:</label>
+        <input type="text" name="nombre_torneo" value="{{ torneo['nombre'] }}" required>
+
+        <div style="display: flex; gap: 15px;">
+            <div style="flex: 1;">
+                <label>Categoría:</label>
+                <select name="categoria">
+                    <option value="Infantil" {% if torneo['categoria'] == 'Infantil' %}selected{% endif %}>Infantil</option>
+                    <option value="Juvenil" {% if torneo['categoria'] == 'Juvenil' %}selected{% endif %}>Juvenil</option>
+                    <option value="Libre" {% if torneo['categoria'] == 'Libre' %}selected{% endif %}>Libre</option>
+                    <option value="Femenil" {% if torneo['categoria'] == 'Femenil' %}selected{% endif %}>Femenil</option>
+                    <option value="Master" {% if torneo['categoria'] == 'Master' %}selected{% endif %}>Master</option>
+                </select>
+            </div>
+            <div style="flex: 1;">
+                <label>Campo Base:</label>
+                <select name="campo_id" required>
+                    {% for c in campos %}
+                        <option value="{{ c['id'] }}" {% if torneo['campo_id'] == c['id'] %}selected{% endif %}>{{ c['nombre'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <h4 style="margin-top: 20px; color: #34495e;">⏱️ Horarios Disponibles por Día</h4>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 14px;">
+            <tr style="background-color: #ecf0f1;">
+                <th style="padding: 8px; border: 1px solid #bdc3c7; text-align: left;">Día</th>
+                <th style="padding: 8px; border: 1px solid #bdc3c7;">Abre a las:</th>
+                <th style="padding: 8px; border: 1px solid #bdc3c7;">Cierra a las:</th>
+            </tr>
+            
+            {% for dia in ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] %}
+            <tr>
+                <td style="padding: 8px; border: 1px solid #bdc3c7;">
+                    <label>
+                        <input type="checkbox" name="dias_activos" value="{{ dia }}" {% if dia in horarios %}checked{% endif %}> {{ dia }}
+                    </label>
+                </td>
+                <td style="padding: 8px; border: 1px solid #bdc3c7;">
+                    <input type="time" name="hora_inicio_{{ dia }}" style="margin: 0; width: 100%;" value="{{ horarios[dia]['inicio'] if dia in horarios else '' }}">
+                </td>
+                <td style="padding: 8px; border: 1px solid #bdc3c7;">
+                    <input type="time" name="hora_fin_{{ dia }}" style="margin: 0; width: 100%;" value="{{ horarios[dia]['fin'] if dia in horarios else '' }}">
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+
+        <div style="display: flex; gap: 15px;">
+            <div style="flex: 1;">
+                <label>Duración por Partido (Minutos):</label>
+                <input type="number" name="duracion_partido" value="{{ torneo['duracion_partido'] }}" required>
+            </div>
+            <div style="flex: 1;">
+                <label>Duración Estimada (Meses):</label>
+                <input type="number" step="0.5" name="duracion_meses" value="{{ torneo['duracion_meses'] }}" required>
+            </div>
+        </div>
+
+        <button type="submit">💾 Guardar Cambios</button>
+        <a href="/torneos" class="btn-cancelar">🔙 Cancelar</a>
+    </form>
+</div>
+
+{% endblock %}

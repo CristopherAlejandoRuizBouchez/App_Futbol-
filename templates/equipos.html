@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+    /* Estilos específicos de la pantalla de Equipos */
+    h1, h3 { color: #2c3e50; }
+    .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+    
+    input, select, button { width: 100%; padding: 10px; margin: 8px 0 15px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+    button { background-color: #1abc9c; color: white; border: none; font-size: 16px; cursor: pointer; font-weight: bold; }
+    button:hover { background-color: #16a085; }
+    .lista-items { list-style-type: none; padding: 0; }
+    .lista-items li { background: #ecf0f1; margin: 5px 0; padding: 10px; border-radius: 4px; border-left: 5px solid #3498db;}
+</style>
+
+<h1>Gestión de Equipos</h1>
+
+<div class="card">
+    <h3>Registrar Nuevo Equipo</h3>
+    {% if torneos %}
+        <form action="/agregar_equipo" method="POST">
+            <label>Nombre del Equipo (Ej. Halcones FC):</label>
+            <input type="text" name="nombre_equipo" required>
+            
+            <label>Nombre del Delegado / DT:</label>
+            <input type="text" name="delegado" required>
+            
+            <label>¿En qué torneo va a jugar?</label>
+            <select name="torneo_id" required>
+                <option value="">-- Selecciona un torneo --</option>
+                {% for t in torneos %}
+                    <option value="{{ t['id'] }}">{{ t['nombre'] }} (Cat. {{ t['categoria'] }})</option>
+                {% endfor %}
+            </select>
+            
+            <button type="submit">+ Inscribir Equipo</button>
+        </form>
+    {% else %}
+        <p style="color: #e74c3c; font-weight: bold;">⚠️ Primero debes crear un Torneo en la sección "Torneos" para poder inscribir equipos.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h3>👕 Equipos Inscritos por Torneo</h3>
+    
+    {% for torneo, grupo_equipos in equipos|groupby('torneo') %}
+        
+        <h4 style="color: #16a085; margin-top: 25px; border-bottom: 2px solid #ecf0f1; padding-bottom: 5px;">
+            🏆 {{ torneo }} 
+            <span style="background-color: #f39c12; color: white; font-size: 12px; padding: 4px 10px; border-radius: 12px; margin-left: 10px; vertical-align: middle;">
+                {{ grupo_equipos|length }} equipos
+            </span>
+        </h4>
+        
+        <ul class="lista-items" style="padding-left: 0;">
+            {% for e in grupo_equipos %}
+                <li style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: white; margin-bottom: 8px; border-radius: 4px; border-left: 4px solid #3498db; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                    <span><strong>{{ e['equipo'] }}</strong> (DT: {{ e['delegado'] }})</span>
+                    
+                    <a href="/eliminar_equipo/{{ e['id_equipo'] }}" 
+                       onclick="return confirm('¿Seguro que deseas eliminar este equipo?')" 
+                       style="background: #e74c3c; color: white; padding: 5px 10px; text-decoration: none; border-radius: 3px; font-size: 12px; font-weight: bold;">
+                       Eliminar
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+
+    {% else %}
+        <p style="color: #7f8c8d;">No hay equipos registrados en ningún torneo aún.</p>
+    {% endfor %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+    /* Estilos específicos de la pantalla de Roles */
+    h1, h3 { color: #2c3e50; }
+    .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+    input, select, button { width: 100%; padding: 10px; margin: 8px 0 15px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+    
+    .btn-generar { background-color: #3498db; color: white; border: none; font-size: 16px; cursor: pointer; font-weight: bold; }
+    .btn-generar:hover { background-color: #2980b9; }
+    
+    .alerta-error { background-color: #e74c3c; color: white; padding: 15px; border-radius: 5px; margin-bottom: 20px; font-weight: bold; text-align: center; }
+    
+    .tabla-roles { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    .tabla-roles th, .tabla-roles td { border: 1px solid #ecf0f1; padding: 12px; text-align: center; color: #2c3e50;}
+    .tabla-roles th { background-color: #ecf0f1; color: #34495e; }
+    
+    /* Estilos para el Acordeón */
+    .acordeon-btn {
+        background-color: #2c3e50;
+        color: white;
+        cursor: pointer;
+        padding: 15px;
+        width: 100%;
+        border: none;
+        text-align: left;
+        outline: none;
+        font-size: 18px;
+        font-weight: bold;
+        border-radius: 8px;
+        margin-top: 20px;
+        transition: 0.3s;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .acordeon-btn:hover { background-color: #34495e; }
+    .acordeon-btn.activo { background-color: #2980b9; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    .acordeon-contenido {
+        padding: 0 15px 15px 15px;
+        display: none;
+        background-color: #f8f9f9;
+        border: 2px solid #2980b9;
+        border-top: none;
+        border-bottom-left-radius: 8px;
+        border-bottom-right-radius: 8px;
+        overflow: hidden;
+    }
+    
+    /* Botón de foto */
+    .btn-foto { background: none; border: none; cursor: pointer; font-size: 20px; transition: 0.2s; color: white; padding: 0; margin: 0; }
+    .btn-foto:hover { transform: scale(1.2); }
+</style>
+
+<h1>Generador de Calendario</h1>
+
+{% if error %}
+    <div class="alerta-error">⚠️ {{ error }}</div>
+{% endif %}
+
+<div class="card">
+    <h3>🤖 Autogenerar Temporada</h3>
+    <p>Selecciona un torneo y el sistema cruzará a todos los equipos inscritos, buscando horas libres automáticamente.</p>
+    
+    <form action="/generar_rol" method="POST">
+        <div style="display: flex; gap: 10px;">
+            <div style="flex: 1;">
+                <label>Selecciona la Liga / Torneo:</label>
+                <select name="torneo_id" required>
+                    <option value="">-- Elige un Torneo --</option>
+                    {% for t in torneos %} 
+                        <option value="{{ t['id'] }}">{{ t['nombre'] }}</option> 
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        
+        <button type="submit" class="btn-generar" style="margin-top: 15px;">⚡ ¡Generar Calendario Automático!</button>
+    </form>
+</div>
+
+<div class="card">
+    <h3>📅 Calendario Oficial por Torneo</h3>
+    
+    {% for nombre_torneo, jornadas in partidos_agrupados.items() %}
+        
+        {% set index_torneo = loop.index %}
+        
+        <button class="acordeon-btn" onclick="toggleAcordeon(this)">
+            <span>🏆 {{ nombre_torneo }}</span>
+            <span class="icono">▼</span>
+        </button>
+
+        <div class="acordeon-contenido">
+            
+            {% for num_jornada, grupo_partidos in jornadas.items() %}
+                
+                <div id="captura_jornada_{{ index_torneo }}_{{ num_jornada }}" style="background-color: white; padding: 15px; border-radius: 8px; margin-top: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+                    
+                    <h4 style="background-color: #34495e; color: white; padding: 12px; border-radius: 4px; margin-top: 0; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="margin: 0;">🏆 {{ nombre_torneo }} | ⭐ Jornada {{ num_jornada }}</span>
+                        
+                        <button type="button" class="btn-foto no-imprimir" onclick="descargarJornada('captura_jornada_{{ index_torneo }}_{{ num_jornada }}', 'Jornada_{{ num_jornada }}_{{ nombre_torneo }}')" title="Descargar Rol de Juego">📸</button>
+                    </h4>
+                    
+                    <table class="tabla-roles" style="margin-top: 0;">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Hora</th>
+                                <th>Local</th>
+                                <th>Marcador</th>
+                                <th>Visitante</th>
+                                <th>Campo</th>
+                                <th class="no-imprimir">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in grupo_partidos %}
+                                <tr>
+                                    <td><strong>{{ p['fecha'] }}</strong></td>
+                                    <td>
+                                        {% if p['hora'] == 'Libre' %}
+                                            <span style="color: #27ae60; font-weight: bold;">---</span>
+                                        {% else %}
+                                            {{ p['hora'] }} hrs
+                                        {% endif %}
+                                    </td>
+                                    <td style="font-weight: bold; color: #2980b9;">{{ p['local'] }}</td>
+                                    
+                                    <td style="font-size: 18px; font-weight: bold; background-color: #fdfefe;">
+                                        {% if p['estado'] == 'Finalizado' %}
+                                            <span style="color: #27ae60;">{{ p['goles_local'] }} - {{ p['goles_visitante'] }}</span>
+                                        {% else %}
+                                            <span style="color: #95a5a6;">VS</span>
+                                        {% endif %}
+                                    </td>
+                                    
+                                    <td style="font-weight: bold; color: #e74c3c;">{{ p['visitante'] }}</td>
+                                    <td>📍 {{ p['campo'] }}</td>
+                                    
+                                    <td class="no-imprimir">
+                                        {% if 'DESCANSA' in p['local'] or 'DESCANSA' in p['visitante'] %}
+                                            <span style="color: #7f8c8d; font-size: 14px;">Descanso</span>
+                                        {% elif p['estado'] == 'Finalizado' %}
+                                            <a href="/resultado/{{ p['id'] }}" style="color: #f39c12; text-decoration: none; font-size: 14px; font-weight: bold;">✏️ Editar</a>
+                                        {% else %}
+                                            <a href="/resultado/{{ p['id'] }}" style="background: #2ecc71; color: white; padding: 6px 12px; text-decoration: none; border-radius: 4px; font-size: 13px; font-weight: bold;">⚽ Capturar</a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endfor %}
+        </div>
+        
+    {% else %}
+        <p style="color: #7f8c8d;">No hay partidos programados aún en ningún torneo.</p>
+    {% endfor %}
+
+    <script>
+        function toggleAcordeon(btn) {
+            btn.classList.toggle("activo");
+            var contenido = btn.nextElementSibling;
+            var icono = btn.querySelector('.icono');
+            
+            if (contenido.style.display === "block") {
+                contenido.style.display = "none";
+                icono.textContent = "▼";
+            } else {
+                contenido.style.display = "block";
+                icono.textContent = "▲";
+            }
+        }
+
+        function descargarJornada(idElemento, nombreArchivo) {
+            var elemento = document.getElementById(idElemento);
+            
+            // Ocultar botones y cabeceras 'Acciones'
+            var elementosOcultar = elemento.querySelectorAll('.no-imprimir');
+            elementosOcultar.forEach(el => el.style.display = 'none');
+
+            html2canvas(elemento, { 
+                backgroundColor: null, 
+                scale: 2 
+            }).then(canvas => {
+                // Restaurar elementos
+                elementosOcultar.forEach(el => el.style.display = '');
+
+                // Descargar
+                var enlace = document.createElement('a');
+                enlace.download = nombreArchivo + '.png';
+                enlace.href = canvas.toDataURL("image/png");
+                enlace.click();
+            });
+        }
+    </script>
+</div>
+
+{% endblock %}

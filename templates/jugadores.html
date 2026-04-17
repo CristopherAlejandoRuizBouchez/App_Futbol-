@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+    /* Estilos específicos de la pantalla de Jugadores */
+    h1, h3 { color: #2c3e50; }
+    .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-bottom: 20px; border-top: 4px solid #1abc9c; }
+    input, select, button { width: 100%; padding: 10px; margin: 8px 0 15px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+    button { background-color: #1abc9c; color: white; border: none; font-size: 16px; cursor: pointer; font-weight: bold; }
+    button:hover { background-color: #16a085; }
+    .jugador-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: white; margin-bottom: 8px; border-radius: 4px; border-left: 4px solid #f39c12; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .dorsal { background-color: #2c3e50; color: white; border-radius: 50%; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 10px; }
+</style>
+
+<h1>Gestión de Plantillas</h1>
+
+<div class="card">
+    <h3>➕ Registrar Nuevo Jugador</h3>
+    
+    <form action="/agregar_jugador" method="POST">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            
+            <div style="flex: 1; min-width: 200px;">
+                <label>Torneo:</label>
+                <select id="select_torneo" onchange="actualizarEquipos()" required>
+                    <option value="">-- 1. Elige un Torneo --</option>
+                    {% for t in torneos %} 
+                        <option value="{{ t['id'] }}">{{ t['nombre'] }}</option> 
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div style="flex: 1; min-width: 200px;">
+                <label>Equipo:</label>
+                <select name="equipo_id" id="select_equipo" required disabled>
+                    <option value="">-- 2. Primero elige torneo --</option>
+                </select>
+            </div>
+
+            <div style="flex: 1; min-width: 200px;">
+                <label>Nombre Completo:</label>
+                <input type="text" name="nombre" placeholder="Ej. Lionel Messi" required>
+            </div>
+            
+            <div style="flex: 0 0 100px;">
+                <label>Dorsal:</label>
+                <input type="number" name="numero" placeholder="Ej. 10" required>
+            </div>
+
+        </div>
+        <button type="submit" style="margin-top: 15px;">Guardar Jugador</button>
+    </form>
+
+    <script>
+        const equiposPorTorneo = {
+            {% for t in torneos %}
+            "{{ t['id'] }}": [
+                {% for e in equipos %}
+                    {% if e['torneo_id'] == t['id'] %}
+                        { id: "{{ e['id'] }}", nombre: "{{ e['nombre'] }}" },
+                    {% endif %}
+                {% endfor %}
+            ]{% if not loop.last %},{% endif %}
+            {% endfor %}
+        };
+
+        function actualizarEquipos() {
+            var selectTorneo = document.getElementById("select_torneo");
+            var selectEquipo = document.getElementById("select_equipo");
+            var torneoId = selectTorneo.value;
+
+            // Limpiamos el menú de equipos
+            selectEquipo.innerHTML = '<option value="">-- Selecciona un Equipo --</option>';
+
+            if (torneoId && equiposPorTorneo[torneoId]) {
+                // Habilitamos el menú
+                selectEquipo.disabled = false;
+                var equipos = equiposPorTorneo[torneoId];
+                
+                if (equipos.length === 0) {
+                    selectEquipo.innerHTML = '<option value="">-- Sin equipos registrados --</option>';
+                    selectEquipo.disabled = true;
+                } else {
+                    // Llenamos los equipos correspondientes
+                    equipos.forEach(function(equipo) {
+                        var opcion = document.createElement("option");
+                        opcion.value = equipo.id;
+                        opcion.textContent = equipo.nombre;
+                        selectEquipo.appendChild(opcion);
+                    });
+                }
+            } else {
+                // Si regresan al valor vacío, se vuelve a deshabilitar
+                selectEquipo.innerHTML = '<option value="">-- Primero elige torneo --</option>';
+                selectEquipo.disabled = true;
+            }
+        }
+    </script>
+</div>
+
+<div class="card">
+    <h3>📋 Plantillas por Equipo</h3>
+    
+    {% for equipo, grupo_jugadores in jugadores|groupby('nombre_equipo') %}
+        <h4 style="color: #2980b9; margin-top: 25px; border-bottom: 2px solid #ecf0f1; padding-bottom: 5px;">
+            🛡️ {{ equipo }} 
+            </h4>
+        
+        <div style="padding-left: 0;">
+            {% for j in grupo_jugadores %}
+                <div class="jugador-item">
+                    <div>
+                        <span class="dorsal">{{ j['numero'] }}</span>
+                        <strong>{{ j['nombre'] }}</strong>
+                    </div>
+                    <a href="/eliminar_jugador/{{ j['id'] }}" onclick="return confirm('¿Seguro que deseas eliminar a este jugador?')" style="background: #e74c3c; color: white; padding: 5px 10px; text-decoration: none; border-radius: 3px; font-size: 12px; font-weight: bold;">Eliminar</a>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p style="color: #7f8c8d;">No hay jugadores registrados aún.</p>
+    {% endfor %}
+</div>
+
+{% endblock %}
